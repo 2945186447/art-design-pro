@@ -36,6 +36,10 @@ let unauthorizedTimer: NodeJS.Timeout | null = null
 interface ExtendedAxiosRequestConfig extends AxiosRequestConfig {
   showErrorMessage?: boolean
   showSuccessMessage?: boolean
+  /** 跳过 {code,msg,data} 解包，直接返回裸响应体（用于 Open WebUI 等外部接口） */
+  rawResponse?: boolean
+  /** Authorization 使用 Bearer 前缀（Open WebUI 要求） */
+  bearer?: boolean
 }
 
 const { VITE_API_URL, VITE_WITH_CREDENTIALS } = import.meta.env
@@ -65,7 +69,14 @@ const axiosInstance = axios.create({
 axiosInstance.interceptors.request.use(
   (request: InternalAxiosRequestConfig) => {
     const { accessToken } = useUserStore()
-    if (accessToken) request.headers.set('Authorization', accessToken)
+    if (accessToken) {
+      const value = (request as ExtendedAxiosRequestConfig).bearer
+        ? accessToken.startsWith('Bearer ')
+          ? accessToken
+          : `Bearer ${accessToken}`
+        : accessToken
+      request.headers.set('Authorization', value)
+    }
 
     if (request.data && !(request.data instanceof FormData) && !request.headers['Content-Type']) {
       request.headers.set('Content-Type', 'application/json')
@@ -83,6 +94,8 @@ axiosInstance.interceptors.request.use(
 /** 响应拦截器 */
 axiosInstance.interceptors.response.use(
   (response: AxiosResponse<BaseResponse>) => {
+    // 外部接口（Open WebUI）返回裸 JSON，跳过业务码校验，直接透传
+    if ((response.config as ExtendedAxiosRequestConfig).rawResponse) return response
     const { code, msg } = response.data
     if (code === ApiStatus.success) return response
     if (code === ApiStatus.unauthorized) handleUnauthorizedError(msg)
@@ -176,6 +189,9 @@ async function request<T = any>(config: ExtendedAxiosRequestConfig): Promise<T> 
 
   try {
     const res = await axiosInstance.request<BaseResponse<T>>(config)
+
+    // 外部接口：裸响应体直接透传
+    if (config.rawResponse) return res.data as T
 
     // 显示成功消息
     if (config.showSuccessMessage && res.data.msg) {

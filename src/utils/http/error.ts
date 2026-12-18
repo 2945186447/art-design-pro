@@ -126,7 +126,14 @@ export function handleError(error: AxiosError<ErrorResponse>): never {
   }
 
   const statusCode = error.response?.status
-  const errorMessage = error.response?.data?.msg || error.message
+  // 外部接口（Open WebUI）返回 { detail: "..." }，优先展示后端真实错误
+  const responseData = error.response?.data as
+    | { msg?: string; detail?: string | object }
+    | undefined
+  const detail = responseData?.detail
+  const detailText =
+    typeof detail === 'string' ? detail : detail ? JSON.stringify(detail) : undefined
+  const errorMessage = responseData?.msg || detailText || error.message
   const requestConfig = error.config
 
   // 处理网络错误
@@ -138,9 +145,9 @@ export function handleError(error: AxiosError<ErrorResponse>): never {
   }
 
   // 处理 HTTP 状态码错误
-  const message = statusCode
-    ? getErrorMessage(statusCode)
-    : errorMessage || $t('httpMsg.requestFailed')
+  // 有后端明确文案时优先使用，避免 400 被误显示为“服务器内部错误”
+  const message =
+    errorMessage || (statusCode ? getErrorMessage(statusCode) : $t('httpMsg.requestFailed'))
   throw new HttpError(message, statusCode || ApiStatus.error, {
     data: error.response.data,
     url: requestConfig?.url,

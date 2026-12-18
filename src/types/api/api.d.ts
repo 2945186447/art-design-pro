@@ -78,7 +78,7 @@ declare namespace Api {
     interface UserInfo {
       buttons: string[]
       roles: string[]
-      userId: number
+      userId: number | string
       userName: string
       email: string
       avatar?: string
@@ -92,7 +92,7 @@ declare namespace Api {
 
     /** 用户列表项 */
     interface UserListItem {
-      id: number
+      id: number | string
       avatar: string
       status: string
       userName: string

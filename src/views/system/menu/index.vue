@@ -55,8 +55,13 @@
   import { useTableColumns } from '@/hooks/core/useTableColumns'
   import type { AppRouteRecord } from '@/types/router'
   import MenuDialog from './modules/menu-dialog.vue'
-  import { fetchGetMenuList } from '@/api/system-manage'
-  import { ElTag, ElMessageBox } from 'element-plus'
+  import {
+    fetchGetMenuList,
+    fetchAddMenu,
+    fetchUpdateMenu,
+    fetchDeleteMenu
+  } from '@/api/system-manage'
+  import { ElTag, ElMessageBox, ElMessage } from 'element-plus'
 
   defineOptions({ name: 'Menus' })
 
@@ -222,7 +227,7 @@
           }),
           h(ArtButtonTable, {
             type: 'delete',
-            onClick: () => handleDeleteMenu()
+            onClick: () => handleDeleteMenu(row)
           })
         ])
       }
@@ -413,23 +418,73 @@
    * 提交表单数据
    * @param formData 表单数据
    */
-  const handleSubmit = (formData: MenuFormData): void => {
-    console.log('提交数据:', formData)
-    // TODO: 调用API保存数据
-    getMenuList()
+  /** 将表单数据转换为路由记录 */
+  const formDataToRoute = (
+    formData: MenuFormData,
+    editing?: AppRouteRecord | null
+  ): AppRouteRecord => {
+    const route: AppRouteRecord = {
+      path: formData.path,
+      name: formData.label || formData.name,
+      component: formData.component || undefined,
+      meta: {
+        title: formData.name,
+        icon: formData.icon || 'ri:menu-line',
+        sort: formData.sort ?? 1,
+        roles: formData.roles?.length ? formData.roles : undefined,
+        isEnable: formData.isEnable ?? true,
+        keepAlive: formData.keepAlive ?? false,
+        isHide: formData.isHide ?? false,
+        isHideTab: formData.isHideTab ?? false,
+        isIframe: formData.isIframe ?? false,
+        showBadge: formData.showBadge ?? false,
+        showTextBadge: formData.showTextBadge || undefined,
+        fixedTab: formData.fixedTab ?? false,
+        activePath: formData.activePath || undefined,
+        isFullPage: formData.isFullPage ?? false,
+        link: formData.link || undefined
+      },
+      children: editing?.children
+    }
+    if (editing?.id !== undefined) route.id = editing.id
+    return route
+  }
+
+  const handleSubmit = async (formData: MenuFormData): Promise<void> => {
+    try {
+      if (editData.value?.path) {
+        // 编辑：用原 path 定位
+        const route = formDataToRoute(formData, editData.value)
+        route.path = editData.value.path
+        await fetchUpdateMenu(route)
+        ElMessage.success('菜单已更新，刷新页面后生效')
+      } else {
+        await fetchAddMenu(formDataToRoute(formData))
+        ElMessage.success('菜单已添加，刷新页面后生效')
+      }
+      dialogVisible.value = false
+      getMenuList()
+    } catch (error) {
+      ElMessage.error(error instanceof Error ? error.message : '保存失败')
+    }
   }
 
   /**
    * 删除菜单
    */
-  const handleDeleteMenu = async (): Promise<void> => {
+  const handleDeleteMenu = async (row: AppRouteRecord): Promise<void> => {
     try {
-      await ElMessageBox.confirm('确定要删除该菜单吗？删除后无法恢复', '提示', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning'
-      })
-      ElMessage.success('删除成功')
+      await ElMessageBox.confirm(
+        `确定要删除菜单「${formatMenuTitle(row.meta?.title)}」吗？删除后无法恢复`,
+        '提示',
+        {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: 'warning'
+        }
+      )
+      await fetchDeleteMenu(row.path)
+      ElMessage.success('菜单已删除，刷新页面后生效')
       getMenuList()
     } catch (error) {
       if (error !== 'cancel') {
