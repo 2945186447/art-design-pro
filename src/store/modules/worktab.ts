@@ -446,7 +446,8 @@ export const useWorktabStore = defineStore(
                 path: tab.path,
                 query: (tab.query as LocationQueryRaw) || undefined
               })
-              return resolved.matched.length > 0
+              // 已移除的菜单仍会匹配兜底路由，不能据此恢复旧标签。
+              return resolved.matched.some((record) => record.path !== '/:pathMatch(.*)*')
             }
             return false
           } catch {

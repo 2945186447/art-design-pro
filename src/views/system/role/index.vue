@@ -60,6 +60,7 @@
   import RoleEditDialog from './modules/role-edit-dialog.vue'
   import RolePermissionDialog from './modules/role-permission-dialog.vue'
   import { ElTag, ElMessageBox } from 'element-plus'
+  import { formatDateTime } from '@/utils/dateTime'
 
   defineOptions({ name: 'Role' })
 
@@ -77,7 +78,7 @@
     daterange: undefined
   })
 
-  const showSearchBar = ref(false)
+  const showSearchBar = ref(true)
 
   const dialogVisible = ref(false)
   const permissionDialog = ref(false)
@@ -146,7 +147,8 @@
           prop: 'createTime',
           label: '创建日期',
           width: 180,
-          sortable: true
+          sortable: true,
+          formatter: (row) => formatDateTime(row.createTime)
         },
         {
           prop: 'operation',

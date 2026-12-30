@@ -99,6 +99,7 @@ export class HttpError extends Error {
  */
 const getErrorMessage = (status: number): string => {
   const errorMap: Record<number, string> = {
+    413: '员工导入文件不能超过 5 MB',
     [ApiStatus.unauthorized]: 'httpMsg.unauthorized',
     [ApiStatus.forbidden]: 'httpMsg.forbidden',
     [ApiStatus.notFound]: 'httpMsg.notFound',
@@ -126,7 +127,19 @@ export function handleError(error: AxiosError<ErrorResponse>): never {
   }
 
   const statusCode = error.response?.status
-  const errorMessage = error.response?.data?.msg || error.message
+  const backendError = error.response?.data as any
+  const knownMessages: Record<string, string> = {
+    invalid_request: '请输入完整的登录信息',
+    invalid_credentials: '用户名或密码错误',
+    disabled: '账号已停用，请联系管理员',
+    unauthorized: '登录状态已失效，请重新登录',
+    session_revoked: '登录状态已失效，请重新登录'
+  }
+  const errorMessage =
+    knownMessages[backendError?.error] ||
+    backendError?.message ||
+    backendError?.msg ||
+    error.message
   const requestConfig = error.config
 
   // 处理网络错误
@@ -138,9 +151,11 @@ export function handleError(error: AxiosError<ErrorResponse>): never {
   }
 
   // 处理 HTTP 状态码错误
-  const message = statusCode
-    ? getErrorMessage(statusCode)
-    : errorMessage || $t('httpMsg.requestFailed')
+  const message =
+    knownMessages[backendError?.error] ||
+    backendError?.msg ||
+    backendError?.message ||
+    (statusCode ? getErrorMessage(statusCode) : errorMessage || $t('httpMsg.requestFailed'))
   throw new HttpError(message, statusCode || ApiStatus.error, {
     data: error.response.data,
     url: requestConfig?.url,

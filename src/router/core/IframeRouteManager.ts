@@ -50,6 +50,7 @@ export class IframeRouteManager {
    */
   clear(): void {
     this.iframeRoutes = []
+    sessionStorage.removeItem('iframeRoutes')
   }
 
   /**

@@ -48,6 +48,7 @@ import { staticRoutes } from '../routes/staticRoutes'
 import { loadingService } from '@/utils/ui'
 import { useCommon } from '@/hooks/core/useCommon'
 import { useWorktabStore } from '@/store/modules/worktab'
+import type { MenuItem } from '@/api/menu'
 import { fetchGetUserInfo } from '@/api/auth'
 import { ApiStatus } from '@/utils/http/status'
 import { isHttpError } from '@/utils/http/error'
@@ -370,9 +371,24 @@ async function handleDynamicRoutes(
 async function fetchUserInfo(): Promise<void> {
   const userStore = useUserStore()
   const data = await fetchGetUserInfo()
-  userStore.setUserInfo(data)
+  userStore.setUserInfo(data.admin)
   // 检查并清理工作台标签页（如果是不同用户登录）
   userStore.checkAndClearWorktabs()
+}
+
+/** 菜单保存后同步侧栏和可访问路由，不清空登录态或打开的标签。 */
+export function refreshMenuRoutes(items: MenuItem[], router: Router) {
+  if (!routeRegistry?.isRegistered()) return
+  const list = menuProcessor.processMenus(items)
+  const store = useMenuStore()
+  routeRegistry.unregister()
+  store.clearRemoveRouteFns()
+  IframeRouteManager.getInstance().clear()
+  routeRegistry.register(list)
+  store.setMenuList(list)
+  store.addRemoveRouteFns(routeRegistry.getRemoveRouteFns())
+  IframeRouteManager.getInstance().save()
+  useWorktabStore().validateWorktabs(router)
 }
 
 /**

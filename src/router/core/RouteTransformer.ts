@@ -13,7 +13,7 @@ import { ComponentLoader } from './ComponentLoader'
 import { IframeRouteManager } from './IframeRouteManager'
 
 interface ConvertedRoute extends Omit<RouteRecordRaw, 'children'> {
-  id?: number
+  id?: number | string
   children?: ConvertedRoute[]
   component?: RouteRecordRaw['component'] | (() => Promise<any>)
 }
@@ -75,7 +75,7 @@ export class RouteTransformer {
       // 顶级 iframe：用 Layout 包裹
       targetRoute.component = this.componentLoader.loadLayout()
       targetRoute.path = this.extractFirstSegment(sourceRoute.path || '')
-      targetRoute.name = ''
+      targetRoute.name = undefined
 
       targetRoute.children = [
         {
@@ -102,7 +102,7 @@ export class RouteTransformer {
   ): void {
     converted.component = this.componentLoader.loadLayout()
     converted.path = this.extractFirstSegment(route.path || '')
-    converted.name = ''
+    converted.name = undefined
     route.meta.isFirstLevel = true
 
     converted.children = [

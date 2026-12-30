@@ -1,0 +1,175 @@
+// 业务弹窗共用布局，正文滚动时标题和操作区保持可见。
+.el-dialog.art-dialog {
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 16px !important;
+  box-shadow: var(--el-box-shadow);
+
+  > .el-dialog__header {
+    flex-shrink: 0;
+    padding: 20px 64px 20px 24px;
+    margin: 0;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+
+    .el-dialog__title {
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 26px;
+      color: var(--el-text-color-primary);
+    }
+
+    .el-dialog__headerbtn {
+      top: 17px;
+      right: 18px;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+
+      &:hover {
+        background: var(--el-fill-color-light);
+      }
+    }
+  }
+
+  > .el-dialog__body {
+    min-height: 0;
+    padding: 24px !important;
+    overflow: auto;
+    overscroll-behavior: contain;
+
+    // 替代旧的 el-dialog-border 伪元素，分隔线统一由标题与页脚提供。
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+
+  > .el-dialog__footer {
+    flex-shrink: 0;
+    padding: 16px 24px;
+    background: var(--el-fill-color-light);
+    border-top: 1px solid var(--el-border-color-lighter);
+  }
+
+  .el-dialog__footer,
+  .dialog-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: flex-end;
+
+    .el-button {
+      min-width: 80px;
+      margin: 0;
+    }
+  }
+
+  .el-form-item {
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: 22px;
+  }
+
+  .el-form-item__label {
+    justify-content: flex-start;
+    width: auto !important;
+    height: auto !important;
+    padding: 0;
+    margin-bottom: 8px;
+    font-weight: 500;
+    line-height: 22px !important;
+    color: var(--el-text-color-primary);
+    text-align: left;
+  }
+
+  .el-form-item__content {
+    min-width: 0;
+    margin-left: 0 !important;
+  }
+
+  .el-form > .el-form-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .el-form .el-input__wrapper,
+  .el-form .el-select__wrapper {
+    min-height: 40px;
+  }
+
+  .el-divider--horizontal {
+    margin: 28px 0 24px;
+  }
+
+  pre {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+}
+
+// 确认提示框沿用同一套标题、内容和操作区视觉。
+.el-message-box:not(.login-out-dialog) {
+  width: 420px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 0 !important;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 16px;
+
+  .el-message-box__header {
+    padding: 16px 52px 14px 20px;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+  }
+
+  .el-message-box__title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .el-message-box__headerbtn {
+    top: 10px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+  }
+
+  .el-message-box__content {
+    padding: 20px;
+  }
+
+  .el-message-box__btns {
+    padding: 12px 20px;
+    background: var(--el-fill-color-light);
+    border-top: 1px solid var(--el-border-color-lighter);
+
+    .el-button {
+      min-width: 80px;
+    }
+  }
+}
+
+@media (width <= 640px) {
+  .el-dialog.art-dialog {
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+
+    > .el-dialog__header {
+      padding-left: 20px;
+    }
+
+    > .el-dialog__body {
+      padding: 20px !important;
+    }
+
+    > .el-dialog__footer {
+      padding: 14px 20px;
+    }
+
+    .el-form .el-col-12 {
+      flex: 0 0 100%;
+      max-width: 100%;
+    }
+  }
+}

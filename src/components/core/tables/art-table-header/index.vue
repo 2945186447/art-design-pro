@@ -6,14 +6,18 @@
     </div>
 
     <div class="flex-c md:justify-end max-md:mt-3 max-sm:!hidden">
-      <div
+      <button
         v-if="showSearchBar != null"
+        type="button"
         class="button"
+        :aria-label="showSearchBar ? '隐藏搜索栏' : '显示搜索栏'"
+        :aria-pressed="showSearchBar"
+        :title="showSearchBar ? '隐藏搜索栏' : '显示搜索栏'"
         @click="search"
         :class="showSearchBar ? 'active !bg-theme hover:!bg-theme/80' : ''"
       >
         <ArtSvgIcon icon="ri:search-line" :class="showSearchBar ? 'text-white' : 'text-g-700'" />
-      </div>
+      </button>
       <div
         v-if="shouldShow('refresh')"
         class="button"

@@ -7,6 +7,9 @@
 // Element Plus 样式优化
 @use './core/el-ui.scss';
 
+// 统一业务弹窗和确认提示框
+@use './core/dialog.scss';
+
 // Element Plus 暗黑主题
 @use './core/el-dark.scss';
 

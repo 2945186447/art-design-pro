@@ -65,7 +65,7 @@ const axiosInstance = axios.create({
 axiosInstance.interceptors.request.use(
   (request: InternalAxiosRequestConfig) => {
     const { accessToken } = useUserStore()
-    if (accessToken) request.headers.set('Authorization', accessToken)
+    if (accessToken) request.headers.set('Authorization', `Bearer ${accessToken}`)
 
     if (request.data && !(request.data instanceof FormData) && !request.headers['Content-Type']) {
       request.headers.set('Content-Type', 'application/json')
@@ -82,14 +82,34 @@ axiosInstance.interceptors.request.use(
 
 /** 响应拦截器 */
 axiosInstance.interceptors.response.use(
-  (response: AxiosResponse<BaseResponse>) => {
-    const { code, msg } = response.data
-    if (code === ApiStatus.success) return response
-    if (code === ApiStatus.unauthorized) handleUnauthorizedError(msg)
-    throw createHttpError(msg || $t('httpMsg.requestFailed'), code)
+  (response: AxiosResponse) => {
+    const body = response.data
+    if (response.status === 204) return response
+    if (body && typeof body === 'object' && 'code' in body && 'data' in body) {
+      const { code, msg } = body as BaseResponse
+      if (code === ApiStatus.success || code === 0) return response
+      if (code === ApiStatus.unauthorized) handleUnauthorizedError(msg)
+      throw new HttpError(msg || $t('httpMsg.requestFailed'), code, {
+        data: body,
+        url: response.config.url,
+        method: response.config.method?.toUpperCase()
+      })
+    }
+    return response
   },
-  (error) => {
-    if (error.response?.status === ApiStatus.unauthorized) handleUnauthorizedError()
+  async (error) => {
+    if (error.response?.data instanceof Blob) {
+      try {
+        error.response.data = JSON.parse(await error.response.data.text())
+      } catch {
+        /* 非 JSON 错误继续由统一逻辑处理 */
+      }
+    }
+    if (
+      error.response?.status === ApiStatus.unauthorized &&
+      !error.config?.url?.endsWith('/auth/login')
+    )
+      handleUnauthorizedError()
     return Promise.reject(handleError(error))
   }
 )
@@ -182,9 +202,14 @@ async function request<T = any>(config: ExtendedAxiosRequestConfig): Promise<T> 
       showSuccess(res.data.msg)
     }
 
-    return res.data.data as T
+    if (res.status === 204 || res.data == null) return undefined as T
+    const body = res.data as any
+    return body && typeof body === 'object' && 'code' in body && 'data' in body
+      ? (body.data as T)
+      : (body as T)
   } catch (error) {
-    if (error instanceof HttpError && error.code !== ApiStatus.unauthorized) {
+    const isLoginRequest = config.url?.endsWith('/auth/login')
+    if (error instanceof HttpError && (error.code !== ApiStatus.unauthorized || isLoginRequest)) {
       const showMsg = config.showErrorMessage !== false
       showError(error, showMsg)
     }

@@ -2,7 +2,11 @@
 <!-- 支持常用表单组件、自定义组件、插槽、校验、隐藏表单项 -->
 <!-- 写法同 ElementPlus 官方文档组件，把属性写在 props 里面就可以了 -->
 <template>
-  <section class="art-search-bar art-card-xs" :class="{ 'is-expanded': isExpanded }">
+  <section
+    class="art-search-bar art-card-xs"
+    :class="{ 'is-expanded': isExpanded }"
+    @keydown="handleSearchKeydown"
+  >
     <ElForm
       ref="formRef"
       :model="modelValue"
@@ -491,6 +495,23 @@
   const handleSearch = () => {
     // 对外只抛出清洗后的查询参数，避免接口收到空数组/空字符串。
     emit('search', getSanitizedOutput())
+  }
+
+  const handleSearchKeydown = (event: KeyboardEvent) => {
+    const input = event.target
+    if (
+      event.key !== 'Enter' ||
+      event.isComposing ||
+      event.defaultPrevented ||
+      !props.showSearch ||
+      props.disabledSearch ||
+      !(input instanceof HTMLInputElement) ||
+      input.getAttribute('role') === 'combobox' ||
+      input.closest('.el-select, .el-date-editor, .el-cascader')
+    )
+      return
+    event.preventDefault()
+    handleSearch()
   }
 
   defineExpose({

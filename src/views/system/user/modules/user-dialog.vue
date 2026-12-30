@@ -1,8 +1,7 @@
 <template>
-  <ElDialog
+  <ArtDialog
     v-model="dialogVisible"
     :title="dialogType === 'add' ? '添加用户' : '编辑用户'"
-    width="30%"
     align-center
   >
     <ElForm ref="formRef" :model="formData" :rules="rules" label-width="80px">
@@ -35,7 +34,7 @@
         <ElButton type="primary" @click="handleSubmit">提交</ElButton>
       </div>
     </template>
-  </ElDialog>
+  </ArtDialog>
 </template>
 
 <script setup lang="ts">

@@ -1,12 +1,5 @@
 <template>
-  <ElDialog
-    v-model="visible"
-    title="菜单权限"
-    width="520px"
-    align-center
-    class="el-dialog-border"
-    @close="handleClose"
-  >
+  <ArtDialog v-model="visible" title="菜单权限" width="520px" align-center @close="handleClose">
     <ElScrollbar height="70vh">
       <ElTree
         ref="treeRef"
@@ -37,7 +30,7 @@
       }}</ElButton>
       <ElButton type="primary" @click="savePermission">保存</ElButton>
     </template>
-  </ElDialog>
+  </ArtDialog>
 </template>
 
 <script setup lang="ts">
