@@ -27,7 +27,19 @@
         @refresh="loadItems"
       >
         <template #left>
-          <ElButton type="primary" v-ripple @click="openCreateDialog">批量创建 Key</ElButton>
+          <ElSpace wrap>
+            <ElButton type="primary" v-ripple @click="openCreateDialog">批量创建 Key</ElButton>
+            <ElButton
+              type="primary"
+              plain
+              v-ripple
+              :loading="assigning"
+              :disabled="loading || apiContractMismatch"
+              @click="autoAssign"
+            >
+              一键分配
+            </ElButton>
+          </ElSpace>
         </template>
       </ArtTableHeader>
       <ArtTable
@@ -127,11 +139,13 @@
     type ButtonMoreItem
   } from '@/components/core/forms/art-button-more/index.vue'
   import {
+    assignRelayKeys,
     bindRelayKey,
     createRelayKeys,
     deleteRelayKey,
     fetchBindableEmployees,
     fetchRelayKeyList,
+    previewRelayKeyAssignment,
     unbindRelayKey
   } from '@/api/relay-key'
   import { relayKeyBindingLabel, relayKeyBindingTagType } from '@/enums/relayKeyEnum'
@@ -142,6 +156,7 @@
 
   const loading = ref(false)
   const saving = ref(false)
+  const assigning = ref(false)
   const apiContractMismatch = ref(false)
   const items = ref<Api.RelayKey.Item[]>([])
   const page = ref(1)
@@ -446,6 +461,62 @@
     await deleteRelayKey(row.id)
     ElMessage.success('Key 已从 CLIProxyAPI 撤销并删除')
     await loadItems()
+  }
+
+  async function autoAssign() {
+    if (assigning.value) return
+    assigning.value = true
+    try {
+      const plan = await previewRelayKeyAssignment()
+      if (!plan.assignable) {
+        ElMessage.info(
+          plan.eligibleEmployees ? '没有空闲 Key，请先批量创建' : '没有需要分配 Key 的启用员工'
+        )
+        return
+      }
+      const shortage = plan.eligibleEmployees - plan.assignable
+      try {
+        await ElMessageBox.confirm(
+          h('div', [
+            h(
+              'p',
+              `共有 ${plan.availableKeys} 把空闲 Key，${plan.eligibleEmployees} 名启用员工尚未绑定。`
+            ),
+            h(
+              'p',
+              { class: 'mt-2' },
+              '按用户名顺序分配，每人一把。范围覆盖全部分页，不受当前筛选影响，已有绑定保持不变。'
+            ),
+            ...(shortage
+              ? [
+                  h(
+                    'p',
+                    { class: 'mt-2 text-warning' },
+                    `Key 数量不足，仍有 ${shortage} 人待分配。`
+                  )
+                ]
+              : [])
+          ]),
+          '一键分配 Key',
+          {
+            type: 'warning',
+            confirmButtonText: `确认分配 ${plan.assignable} 把`,
+            cancelButtonText: '取消'
+          }
+        )
+      } catch {
+        return
+      }
+      const result = await assignRelayKeys(plan.planId)
+      const remaining = result.remainingEmployees
+        ? `仍有 ${result.remainingEmployees} 人待分配`
+        : `剩余 ${result.remainingKeys} 把空闲 Key`
+      ElMessage.success(`已为 ${result.assigned} 名员工分配 Key，${remaining}`)
+      page.value = 1
+      await loadItems()
+    } finally {
+      assigning.value = false
+    }
   }
 
   async function openCreateDialog() {

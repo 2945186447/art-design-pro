@@ -12,6 +12,16 @@ export function createRelayKeys(count: number) {
   })
 }
 
+const assignmentUrl = '/api/admin/relay-keys/auto-assign'
+
+export function previewRelayKeyAssignment() {
+  return request.get<Api.RelayKey.AssignmentPreview>({ url: assignmentUrl })
+}
+
+export function assignRelayKeys(planId: string) {
+  return request.post<Api.RelayKey.AssignmentResult>({ url: assignmentUrl, data: { planId } })
+}
+
 export function fetchBindableEmployees(params: Api.RelayKey.BindableEmployeeListParams) {
   return request.get<Api.RelayKey.BindableEmployeeListResponse>({
     url: '/api/admin/relay-keys/bindable-employees',

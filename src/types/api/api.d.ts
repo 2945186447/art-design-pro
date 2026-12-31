@@ -472,6 +472,17 @@ declare namespace Api {
       count: number
       items: BatchCreateItem[]
     }
+    interface AssignmentPreview {
+      availableKeys: number
+      eligibleEmployees: number
+      assignable: number
+      planId: string
+    }
+    interface AssignmentResult {
+      assigned: number
+      remainingKeys: number
+      remainingEmployees: number
+    }
     interface BindableEmployee {
       id: string
       username: string
