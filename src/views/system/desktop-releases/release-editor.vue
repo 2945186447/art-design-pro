@@ -29,7 +29,7 @@
       <ElFormItem label="版本号" prop="version">
         <ElInput
           v-model.trim="form.version"
-          placeholder="例如 4.3.1"
+          placeholder="例如 4.2.1"
           :disabled="!!release"
           maxlength="26"
         />
@@ -143,7 +143,7 @@
       { required: true, message: '请输入版本号', trigger: 'blur' },
       {
         pattern: /^(?!0\.0\.0$)(0|[1-9]\d{0,7})(\.(0|[1-9]\d{0,7})){2}$/,
-        message: '请输入三段数字版本号，例如 4.3.1',
+        message: '请输入三段数字版本号，例如 4.2.1',
         trigger: 'blur'
       }
     ],
